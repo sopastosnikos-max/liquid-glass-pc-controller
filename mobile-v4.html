@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0b0d14" />
+  <title>Liquid Glass PC</title>
+  <style>
+    :root {
+      --bg: #0b0d14;
+      --card: rgba(255, 255, 255, 0.06);
+      --card-hi: rgba(255, 255, 255, 0.12);
+      --stroke: rgba(255, 255, 255, 0.15);
+      --specular: rgba(255, 255, 255, 0.30);
+      --text: #f6f7fb;
+      --muted: rgba(246, 247, 251, 0.58);
+      --ok: #34d399;
+      --warn: #fbbf24;
+      --danger: #fb7185;
+      --accent: #38bdf8;
+    }
+    body.light {
+      --bg: #eef2f8;
+      --card: rgba(255, 255, 255, 0.62);
+      --card-hi: rgba(255, 255, 255, 0.86);
+      --stroke: rgba(255, 255, 255, 0.88);
+      --specular: rgba(255, 255, 255, 1);
+      --text: #111827;
+      --muted: rgba(17, 24, 39, 0.58);
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+    body {
+      margin: 0; min-height: 100dvh;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+      background:
+        radial-gradient(120% 70% at 15% 0%, rgba(56, 189, 248, 0.17), transparent 55%),
+        radial-gradient(100% 60% at 90% 10%, rgba(168, 85, 247, 0.15), transparent 55%),
+        var(--bg);
+      color: var(--text);
+      padding: 12px 12px 96px;
+    }
+    .glass {
+      background: linear-gradient(180deg, var(--card-hi), var(--card));
+      backdrop-filter: blur(14px) saturate(145%);
+      -webkit-backdrop-filter: blur(14px) saturate(145%);
+      border: 1px solid var(--stroke);
+      box-shadow: inset 0 1px 0 var(--specular), 0 8px 24px rgba(0, 0, 0, 0.2);
+      border-radius: 26px;
+    }
+    .header { display: flex; align-items: center; justify-content: space-between; padding: 11px 15px; margin-bottom: 12px; }
+    .header-title { font-size: 0.96rem; font-weight: 700; }
+    .status-pill { display: inline-flex; align-items: center; gap: 7px; font-size: 0.75rem; font-weight: 600; padding: 5px 11px; border-radius: 999px; background: rgba(255,255,255,0.08); border: 1px solid var(--stroke); }
+    .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--warn); }
+    .dot.ok { background: var(--ok); box-shadow: 0 0 8px var(--ok); }
+    .tab-pane { display: none; flex-direction: column; gap: 12px; }
+    .tab-pane.active { display: flex; }
+    .card { padding: 14px; }
+    .sub { font-size: 0.75rem; color: var(--muted); margin-bottom: 8px; font-weight: 700; letter-spacing: 0.02em; }
+    .trackpad { height: 270px; display: flex; align-items: center; justify-content: center; color: var(--muted); font-size: 0.85rem; touch-action: none; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+
+    /* Tactile & Satisfying Stream Deck / Glass Buttons */
+    button.btn {
+      position: relative;
+      background: linear-gradient(180deg, rgba(255,255,255,0.15), rgba(255,255,255,0.05));
+      border: 1px solid var(--stroke);
+      box-shadow: inset 0 1px 0 var(--specular), 0 5px 0 rgba(0, 0, 0, 0.34), 0 8px 18px rgba(0, 0, 0, 0.22);
+      color: var(--text);
+      border-radius: 20px;
+      padding: 13px 10px;
+      font-size: 0.86rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.08s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.08s ease, background 0.14s ease;
+    }
+    button.btn:active, button.btn.pressed {
+      transform: translateY(4px) scale(0.96);
+      box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.45), 0 1px 0 rgba(0, 0, 0, 0.25);
+      background: linear-gradient(180deg, rgba(56, 189, 248, 0.24), rgba(255,255,255,0.08));
+    }
+    button.btn.danger { color: var(--danger); }
+
+    /* Stream Deck Pad Tiles */
+    .deck-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    .deck-key {
+      min-height: 86px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      border-radius: 22px !important;
+      padding: 12px 8px !important;
+    }
+    .deck-ico { font-size: 1.35rem; line-height: 1; }
+    .deck-lbl { font-size: 0.78rem; font-weight: 700; }
+    .deck-sub { font-size: 0.65rem; color: var(--muted); font-weight: 600; }
+
+    /* TinyDesk Interactive Viewport */
+    .kvm-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      border-radius: 18px;
+      overflow: hidden;
+      background: rgba(0,0,0,0.45);
+      border: 1px solid var(--stroke);
+      touch-action: none;
+    }
+    .kvm-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+    }
+    .kvm-ping {
+      position: absolute;
+      width: 18px;
+      height: 18px;
+      margin-left: -9px;
+      margin-top: -9px;
+      border-radius: 50%;
+      border: 2px solid var(--accent);
+      background: rgba(56, 189, 248, 0.25);
+      pointer-events: none;
+      opacity: 0;
+      transform: scale(0.5);
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+    .kvm-ping.pop { opacity: 1; transform: scale(1.35); }
+
+    input[type="text"] { width: 100%; padding: 12px 14px; border-radius: 16px; border: 1px solid var(--stroke); background: rgba(0,0,0,0.22); color: var(--text); font-size: 0.9rem; outline: none; }
+    .setting-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--stroke); }
+    .setting-row:last-child { border-bottom: none; padding-bottom: 0; }
+    .switch { position: relative; width: 50px; height: 28px; flex-shrink: 0; }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .slider { position: absolute; inset: 0; border-radius: 999px; background: rgba(128,128,128,0.3); transition: 0.2s; cursor: pointer; }
+    .slider::before { content: ""; position: absolute; width: 22px; height: 22px; left: 3px; top: 3px; border-radius: 50%; background: #fff; transition: 0.2s; }
+    .switch input:checked + .slider { background: var(--ok); }
+    .switch input:checked + .slider::before { transform: translateX(22px); }
+
+    .dock { position: fixed; left: 8px; right: 8px; bottom: 10px; display: flex; justify-content: space-between; padding: 5px; border-radius: 999px; z-index: 30; }
+    .dock button { flex: 1; background: transparent; border: none; color: var(--muted); font-size: 0.65rem; font-weight: 700; padding: 9px 2px; border-radius: 999px; cursor: pointer; }
+    .dock button.active { color: var(--text); background: var(--card-hi); box-shadow: inset 0 1px 0 var(--specular); }
+    .toast { position: fixed; top: 64px; left: 50%; transform: translateX(-50%); padding: 7px 14px; border-radius: 999px; font-size: 0.78rem; background: rgba(15,23,42,0.92); color: #fff; opacity: 0; pointer-events: none; transition: opacity 0.18s; z-index: 40; }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <header class="header glass">
+    <div class="header-title">Liquid Glass PC</div>
+    <div class="status-pill"><span id="dot" class="dot"></span><span id="statusTxt">Demo</span></div>
+  </header>
+  <div id="toast" class="toast"></div>
+
+  <section id="p-deck" class="tab-pane active">
+    <div class="glass card">
+      <div class="sub">Stream Deck • Άμεσες Εντολές</div>
+      <div class="deck-grid">
+        <button class="btn deck-key" data-cmd='{"type":"media","action":"play_pause"}'>
+          <span class="deck-ico">⏯</span><span class="deck-lbl">Play/Pause</span><span class="deck-sub">Media</span>
+        </button>
+        <button class="btn deck-key" data-cmd='{"type":"media","action":"mute"}'>
+          <span class="deck-ico">🔇</span><span class="deck-lbl">Mute</span><span class="deck-sub">Audio</span>
+        </button>
+        <button class="btn deck-key" data-cmd='{"type":"shortcut","combo":"snip"}'>
+          <span class="deck-ico">✂️</span><span class="deck-lbl">Snip</span><span class="deck-sub">Win+Shift+S</span>
+        </button>
+        <button class="btn deck-key" data-cmd='{"type":"shortcut","combo":"alt_tab"}'>
+          <span class="deck-ico">🪟</span><span class="deck-lbl">Alt+Tab</span><span class="deck-sub">Switch</span>
+        </button>
+        <button class="btn deck-key" data-cmd='{"type":"shortcut","combo":"copy"}'>
+          <span class="deck-ico">📋</span><span class="deck-lbl">Copy</span><span class="deck-sub">Ctrl+C</span>
+        </button>
+        <button class="btn deck-key" data-cmd='{"type":"shortcut","combo":"paste"}'>
+          <span class="deck-ico">📥</span><span class="deck-lbl">Paste</span><span class="deck-sub">Ctrl+V</span>
+        </button>
+        <button class="btn deck-key" data-cmd='{"type":"launch","target":"youtube"}'>
+          <span class="deck-ico">▶️</span><span class="deck-lbl">YouTube</span><span class="deck-sub">Launch</span>
+        </button>
+        <button class="btn deck-key" data-cmd='{"type":"shortcut","combo":"desktop"}'>
+          <span class="deck-ico">🖥️</span><span class="deck-lbl">Desktop</span><span class="deck-sub">Win+D</span>
+        </button>
+        <button class="btn deck-key" data-cmd='{"type":"power","mode":"lock"}'>
+          <span class="deck-ico">🔒</span><span class="deck-lbl">Lock PC</span><span class="deck-sub">Security</span>
+        </button>
+      </div>
+    </div>
+    <div class="glass card">
+      <div class="sub">Ένταση & Πλοήγηση Media</div>
+      <div class="grid-3">
+        <button class="btn" data-cmd='{"type":"media","action":"prev"}'>⏮ Prev</button>
+        <button class="btn" data-cmd='{"type":"media","action":"vol_down"}'>🔉 Vol -</button>
+        <button class="btn" data-cmd='{"type":"media","action":"vol_up"}'>🔊 Vol +</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="p-kvm" class="tab-pane">
+    <div class="glass card">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+        <span class="sub" style="margin:0;">TinyDesk • Live Screen + Touch Click</span>
+        <button id="streamBtn" class="btn" style="padding:7px 14px; font-size:0.78rem;" onclick="toggleStream()">Start</button>
+      </div>
+      <div id="kvmWrap" class="kvm-wrap">
+        <img id="screenImg" alt="TinyDesk Screen" />
+        <div id="kvmPing" class="kvm-ping"></div>
+      </div>
+      <div style="font-size:0.72rem; color:var(--muted); margin-top:8px;">Tap πάνω στην οθόνη για κλικ εκεί • Long-press για δεξί κλικ</div>
+    </div>
+    <div class="grid-3">
+      <button class="btn" data-cmd='{"type":"shortcut","combo":"enter"}'>Enter</button>
+      <button class="btn" data-cmd='{"type":"shortcut","combo":"esc"}'>Esc</button>
+      <button class="btn" data-cmd='{"type":"shortcut","combo":"win"}'>Win</button>
+    </div>
+  </section>
+
+  <section id="p-mouse" class="tab-pane">
+    <div id="pad" class="glass trackpad">Σύρε για κέρσορα • Tap για κλικ</div>
+    <div class="grid-2">
+      <button class="btn" data-cmd='{"type":"click","button":"left"}'>Left Click</button>
+      <button class="btn" data-cmd='{"type":"click","button":"right"}'>Right Click</button>
+    </div>
+    <div class="grid-2">
+      <button class="btn" data-cmd='{"type":"scroll","dx":0,"dy":3}'>Scroll Up</button>
+      <button class="btn" data-cmd='{"type":"scroll","dx":0,"dy":-3}'>Scroll Down</button>
+    </div>
+  </section>
+
+  <section id="p-keys" class="tab-pane">
+    <div class="glass card">
+      <div class="sub">Πληκτρολόγηση κειμένου</div>
+      <div style="display:flex; gap:8px;">
+        <input id="txtIn" type="text" placeholder="Γράψε εδώ..." />
+        <button class="btn" onclick="sendTxt()">Send</button>
+      </div>
+    </div>
+    <div class="glass card">
+      <div class="sub">Εφαρμογές & Power</div>
+      <div class="grid-3" style="margin-bottom:10px;">
+        <button class="btn" data-cmd='{"type":"launch","target":"browser"}'>Browser</button>
+        <button class="btn" data-cmd='{"type":"launch","target":"explorer"}'>Files</button>
+        <button class="btn" data-cmd='{"type":"launch","target":"calc"}'>Calc</button>
+      </div>
+      <div class="grid-2">
+        <button class="btn" data-cmd='{"type":"power","mode":"sleep"}'>Sleep</button>
+        <button class="btn danger" onclick="askPower('shutdown')">Shutdown</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="p-stats" class="tab-pane">
+    <div class="grid-2">
+      <div class="glass card"><div class="sub">CPU</div><div id="cpuTxt" style="font-size:1.6rem; font-weight:700;">8%</div></div>
+      <div class="glass card"><div class="sub">RAM</div><div id="ramTxt" style="font-size:1.4rem; font-weight:700;">7.2 / 32 GB</div></div>
+    </div>
+  </section>
+
+  <section id="p-settings" class="tab-pane">
+    <div class="glass card">
+      <div class="sub">Σύνδεση (Zero-Config Magic Link)</div>
+      <input id="magicInput" type="text" placeholder="http://100.x.x.x:8000/?token=..." style="margin-bottom:10px;" />
+      <div class="grid-2">
+        <button class="btn" onclick="connectMagic()">Σύνδεση</button>
+        <button class="btn" onclick="disconnectDemo()">Demo</button>
+      </div>
+    </div>
+    <div class="glass card">
+      <div class="sub">Ήχος Κουμπιών, Haptics & Εκκίνηση</div>
+      <div class="setting-row">
+        <div>
+          <div style="font-weight:600; font-size:0.9rem;">Tactile Click Sound & Haptics</div>
+          <div style="font-size:0.75rem; color:var(--muted);">Ήχος mechanical switch & δόνηση</div>
+        </div>
+        <label class="switch">
+          <input id="fxToggle" type="checkbox" checked />
+          <span class="slider"></span>
+        </label>
+      </div>
+      <div class="setting-row">
+        <div>
+          <div style="font-weight:600; font-size:0.9rem;">Εκκίνηση με τα Windows</div>
+          <div style="font-size:0.75rem; color:var(--muted);">Αυτόματο άνοιγμα του server</div>
+        </div>
+        <label class="switch">
+          <input id="autoToggle" type="checkbox" onchange="send({type:'set_autostart', enabled:this.checked})" />
+          <span class="slider"></span>
+        </label>
+      </div>
+      <div class="setting-row">
+        <div>
+          <div style="font-weight:600; font-size:0.9rem;">Light Frost Θέμα</div>
+          <div style="font-size:0.75rem; color:var(--muted);">Φωτεινό Apple Liquid Glass</div>
+        </div>
+        <label class="switch">
+          <input id="themeToggle" type="checkbox" onchange="document.body.classList.toggle('light', this.checked)" />
+          <span class="slider"></span>
+        </label>
+      </div>
+    </div>
+  </section>
+
+  <nav class="dock glass">
+    <button class="active" onclick="openTab('deck', this)">Deck</button>
+    <button onclick="openTab('kvm', this)">TinyDesk</button>
+    <button onclick="openTab('mouse', this)">Ποντίκι</button>
+    <button onclick="openTab('keys', this)">Πλήκτρα</button>
+    <button onclick="openTab('stats', this)">Stats</button>
+    <button onclick="openTab('settings', this)">Ρυθμίσεις</button>
+  </nav>
+
+  <script>
+    let ws = null, streaming = false, dxSum = 0, dySum = 0, lx = null, ly = null, moved = false, audioCtx = null;
+    const urlToken = new URLSearchParams(location.search).get("token");
+    if (urlToken && location.protocol.startsWith("http")) localStorage.setItem("lg_magic_url", location.origin + "/?token=" + urlToken);
+    const savedMagic = localStorage.getItem("lg_magic_url") || "";
+    document.getElementById("magicInput").value = savedMagic;
+
+    function playClickFx(isDanger = false) {
+      const fxOn = document.getElementById("fxToggle")?.checked ?? true;
+      if (!fxOn) return;
+      if (navigator.vibrate) navigator.vibrate(isDanger ? [16, 20, 16] : 12);
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === "suspended") audioCtx.resume();
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = isDanger ? "triangle" : "sine";
+        osc.frequency.setValueAtTime(isDanger ? 260 : 540, now);
+        osc.frequency.exponentialRampToValueAtTime(isDanger ? 110 : 170, now + 0.045);
+        gain.gain.setValueAtTime(0.14, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + 0.052);
+      } catch {}
+    }
+
+    document.querySelectorAll("button.btn[data-cmd]").forEach(btn => {
+      const handler = (e) => {
+        e.preventDefault();
+        btn.classList.add("pressed");
+        setTimeout(() => btn.classList.remove("pressed"), 110);
+        playClickFx(btn.classList.contains("danger"));
+        try { send(JSON.parse(btn.getAttribute("data-cmd"))); } catch {}
+      };
+      btn.addEventListener("pointerdown", handler);
+    });
+
+    function toast(m) {
+      const el = document.getElementById("toast"); el.textContent = m; el.classList.add("show");
+      clearTimeout(window._tt); window._tt = setTimeout(() => el.classList.remove("show"), 1400);
+    }
+    function openTab(id, btn) {
+      playClickFx(false);
+      document.querySelectorAll(".tab-pane").forEach(p => p.classList.remove("active"));
+      document.getElementById("p-" + id).classList.add("active");
+      document.querySelectorAll(".dock button").forEach(b => b.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+      if (id !== "kvm" && streaming) toggleStream(false);
+    }
+    function connectMagic() {
+      const raw = document.getElementById("magicInput").value.trim();
+      if (!raw) return;
+      localStorage.setItem("lg_magic_url", raw);
+      try {
+        const u = new URL(raw);
+        const token = u.searchParams.get("token") || "";
+        const wsProto = u.protocol === "https:" ? "wss:" : "ws:";
+        if (ws) ws.close();
+        ws = new WebSocket(`${wsProto}//${u.host}/ws?token=${encodeURIComponent(token)}`);
+        ws.onopen = () => { document.getElementById("dot").classList.add("ok"); document.getElementById("statusTxt").textContent = "Secure"; toast("Ασφαλής σύνδεση ενεργή"); };
+        ws.onclose = () => { document.getElementById("dot").classList.remove("ok"); document.getElementById("statusTxt").textContent = "Demo"; };
+        ws.onmessage = (e) => {
+          const d = JSON.parse(e.data);
+          if (d.kind === "stats") {
+            if (d.cpu != null) document.getElementById("cpuTxt").textContent = d.cpu.toFixed(0) + "%";
+            if (d.ram_used_gb != null) document.getElementById("ramTxt").textContent = `${d.ram_used_gb.toFixed(1)} / ${d.ram_total_gb.toFixed(0)} GB`;
+          } else if (d.kind === "screen" && d.frame_b64) {
+            document.getElementById("screenImg").src = "data:image/jpeg;base64," + d.frame_b64;
+          } else if (d.kind === "autostart") {
+            if (typeof d.autostart === "boolean") document.getElementById("autoToggle").checked = d.autostart;
+            if (d.message) toast(d.message);
+          }
+        };
+      } catch { toast("Μη έγκυρο Magic Link"); }
+    }
+    function disconnectDemo() { if (ws) ws.close(); ws = null; document.getElementById("dot").classList.remove("ok"); document.getElementById("statusTxt").textContent = "Demo"; }
+    function send(obj) { if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(obj)); else toast("[Demo] " + (obj.action || obj.combo || obj.mode || obj.target || obj.type)); }
+    function sendTxt() { playClickFx(false); const i = document.getElementById("txtIn"); if (!i.value) return; send({ type: "key_text", text: i.value }); i.value = ""; }
+    function askPower(mode) { playClickFx(true); if (confirm("Επιβεβαίωση " + mode.toUpperCase() + ";")) send({ type: "power", mode }); }
+    function toggleStream(force) { playClickFx(false); streaming = typeof force === "boolean" ? force : !streaming; document.getElementById("streamBtn").textContent = streaming ? "Stop" : "Start"; send({ type: "screen_stream", enabled: streaming }); }
+
+    const kvmWrap = document.getElementById("kvmWrap");
+    const kvmPing = document.getElementById("kvmPing");
+    let lpTimer = null, lpTriggered = false;
+    kvmWrap.addEventListener("pointerdown", e => {
+      const r = kvmWrap.getBoundingClientRect();
+      const px = e.clientX - r.left, py = e.clientY - r.top;
+      const nx = Math.max(0, Math.min(1, px / r.width));
+      const ny = Math.max(0, Math.min(1, py / r.height));
+      lpTriggered = false;
+      kvmPing.style.left = px + "px";
+      kvmPing.style.top = py + "px";
+      kvmPing.classList.add("pop");
+      setTimeout(() => kvmPing.classList.remove("pop"), 240);
+      playClickFx(false);
+      lpTimer = setTimeout(() => {
+        lpTriggered = true;
+        playClickFx(true);
+        send({ type: "kvm_click", nx, ny, button: "right" });
+        toast("Right Click");
+      }, 460);
+      send({ type: "kvm_move", nx, ny });
+      kvmWrap.dataset.lastNx = nx;
+      kvmWrap.dataset.lastNy = ny;
+    });
+    kvmWrap.addEventListener("pointerup", () => {
+      clearTimeout(lpTimer);
+      if (!lpTriggered && kvmWrap.dataset.lastNx != null) {
+        send({ type: "kvm_click", nx: parseFloat(kvmWrap.dataset.lastNx), ny: parseFloat(kvmWrap.dataset.lastNy), button: "left" });
+      }
+    });
+    kvmWrap.addEventListener("pointercancel", () => clearTimeout(lpTimer));
+
+    const pad = document.getElementById("pad");
+    pad.addEventListener("touchstart", e => { lx = e.touches[0].clientX; ly = e.touches[0].clientY; moved = false; }, { passive: true });
+    pad.addEventListener("touchmove", e => {
+      const t = e.touches[0];
+      if (lx != null) { const dx = Math.round((t.clientX - lx) * 1.6); const dy = Math.round((t.clientY - ly) * 1.6); if (dx || dy) { moved = true; dxSum += dx; dySum += dy; } }
+      lx = t.clientX; ly = t.clientY;
+    }, { passive: true });
+    pad.addEventListener("touchend", () => { if (!moved) { playClickFx(false); send({ type: "click", button: "left" }); } lx = ly = null; });
+    setInterval(() => { if (dxSum || dySum) { send({ type: "mouse_move", dx: dxSum, dy: dySum }); dxSum = dySum = 0; } }, 16);
+    if (savedMagic) connectMagic();
+  </script>
+</body>
+</html>
